@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<title>叠句 PromptFold · 提示词编辑器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%23315fea' d='M3 11 26 2 37 10 14 20 37 29 14 38 3 30Z'/%3E%3Cpath fill='%238fb6ff' d='m3 11 11 9 23-10-11-8Z'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#18273e;--blue:#315fea;--blue-d:#244dc8;--mist:#f3f6fb;--paper:#fff;
+  --muted:#64738a;--line:#dce3ef;--hair:#e8edf5;--soft:#edf3ff;
+  --gutter:clamp(24px,5vw,88px);--pad:clamp(20px,2vw,32px);
+  font:15px/1.5 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;
+  color:var(--ink);background:var(--mist);-webkit-text-size-adjust:100%;
+}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+body{min-width:286px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;background:none;border:0;padding:0;transition:background-color .15s,color .15s,border-color .15s,box-shadow .15s}
+button:disabled{cursor:default}
+button:focus-visible,summary:focus-visible,textarea:focus-visible,.select:has(select:focus-visible),.tabs label:has(input:focus-visible){outline:3px solid #88acff;outline-offset:3px}
+button:not(:disabled):active{transform:translateY(1px)}
+::selection{background:#ccddff;color:#122758}
+svg{flex:none}
+.i{display:inline-block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.sprites{width:0;height:0;position:absolute;overflow:hidden}
+[hidden]{display:none!important}
+.wrap{width:min(calc(100% - 2 * var(--gutter)),1352px);margin-inline:auto}
+.top{background:var(--paper);border-bottom:1px solid var(--line)}
+.bar,.head,.base,.toolbar,.note,.dialog-head,.dialog-actions,.row,.brand{display:flex;align-items:center}
+.bar,.head,.base,.toolbar,.note,.dialog-head{justify-content:space-between}
+.bar{height:74px;gap:12px}
+.brand{gap:11px;font-size:23px;font-weight:700;letter-spacing:.015em;line-height:1}
+.wordmark{font-size:17px;font-weight:600;letter-spacing:-.025em;color:#435675;margin:3px 0 0 -3px}
+.mark{width:40px;height:40px}
+.actions{gap:10px}
+.divider{width:1px;height:18px;background:var(--line);margin-inline:3px}
+.flat,.icon{font-size:14px;border-radius:7px;color:#485a73;min-height:34px;padding-inline:9px;font-weight:500}
+.flat:not(:disabled):hover,.icon:not(:disabled):hover,.flat[aria-expanded=true]{color:var(--blue-d);background:var(--soft)}
+.flat:disabled,.icon:disabled{color:#8491a6}
+.flat .chev,.chev{width:15px;height:15px;transition:transform .16s}
+[aria-expanded=true] .chev{transform:rotate(180deg)}
+.icon{width:34px;padding:0}
+.badge{background:var(--soft);border-radius:6px;color:var(--blue-d);font-size:12px;font-weight:600;padding:1px 5px}
+.examples{position:relative}
+.menu,dialog{border:1px solid var(--line);box-shadow:0 16px 62px #1a33501f,0 2px 10px #1c38510a;border-radius:14px;background:var(--paper);color:var(--ink)}
+.menu{position:absolute;top:calc(100% + 12px);right:0;padding:7px;width:340px;z-index:5}
+.example{display:flex;text-align:left;justify-content:flex-start;align-items:flex-start;gap:11px;white-space:normal;border-radius:9px;padding:13px;width:100%}
+.example:hover,.record:hover{background:#f2f6fe}
+.example .i{color:var(--blue);margin-top:2px}
+.example b{font-weight:600;font-size:14px}
+.example small,.record small,.support{display:block;color:var(--muted);font-size:13px;line-height:1.65;margin-top:3px}
+.toolbar{height:90px;gap:15px;font-size:14px;color:#50617a}
+.tool{gap:14px;min-width:0}
+.tool>span{white-space:nowrap}
+.select{position:relative;display:flex;align-items:center;gap:9px;border:1px solid #d4deed;background:white;padding:0 13px;min-width:142px;height:40px;border-radius:9px;color:var(--ink);font-weight:500;box-shadow:0 1px 2px #1b365e05}
+.select:hover{border-color:#a7bdf5}
+.select>.i:first-child{color:var(--blue);width:17px;height:17px}
+.select .chev{margin-left:auto;color:#53627c}
+.select select{opacity:0;position:absolute;inset:0;width:100%;height:100%;border:0}
+#detected{font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:2px;background:#e7edf6;padding:4px;border-radius:10px;height:42px}
+.tabs label{display:flex;align-items:center;justify-content:center;cursor:pointer;min-width:74px;padding:0 13px;border-radius:7px;position:relative;font-weight:500}
+.tabs input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.tabs label:has(input:checked){color:var(--blue-d);background:white;box-shadow:0 1px 4px #152e581f;font-weight:600}
+.tabs label:hover{color:var(--blue-d)}
+.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,1.7vw,28px);height:clamp(474px,calc(100vh - 232px),926px);height:clamp(474px,calc(100dvh - 232px),926px)}
+.sheet{position:relative;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:17px;box-shadow:0 3px 8px #1b365e04,0 1px 2px #1b365e03;min-width:0;min-height:0;transition:border-color .14s,box-shadow .14s}
+.sheet:has(textarea:focus){border-color:#92afff;box-shadow:0 0 0 3px #dfe9ff}
+.head,.base{flex:none;gap:12px;padding-inline:var(--pad)}
+.head{min-height:74px;border-bottom:1px solid var(--hair)}
+h2{display:flex;align-items:center;gap:10px;font-size:18px;line-height:1.45;font-weight:650;letter-spacing:.005em}
+h2 .i{color:var(--blue);width:21px;height:21px;stroke-width:1.8}
+.head .flat{font-size:13px;gap:6px}
+.head .flat .i{width:16px;height:16px}
+.head .row{gap:3px;margin-inline-end:-7px}
+.head .divider{height:14px}
+.page{display:flex;flex:1;position:relative;min-height:0;overflow:hidden}
+textarea{display:block;resize:none;min-width:0;border:none;outline:none;width:100%;font-size:16px;line-height:1.9;caret-color:var(--blue);border-radius:0;background:transparent;overflow-wrap:anywhere;scrollbar-color:#ccd5e5 transparent;scrollbar-width:thin}
+textarea::placeholder{color:#8593a9;opacity:1}
+.page textarea{padding:22px var(--pad)}
+.sheet textarea:focus-visible{outline:none}
+#source:read-only,#context:read-only,#result:read-only{color:var(--muted)}
+.extra{flex:none;padding:0 var(--pad) 15px}
+#toggleExtra{margin-left:-8px;color:var(--blue-d);font-size:14px}
+#toggleExtra .i{width:17px;height:17px;stroke-width:1.9}
+#context{padding:10px 13px;margin-top:5px;line-height:1.65;font-size:14px;border:1px solid var(--line);border-radius:9px;background:#f8fafe}
+#context:focus{border-color:#91adf6;background:white}
+.base{height:86px;border-top:1px solid var(--hair)}
+.count{font-size:13px;line-height:1.4;color:var(--muted);font-variant-numeric:tabular-nums}
+.btn{min-height:44px;padding:0 21px;border-radius:10px;font-size:15px;gap:9px;font-weight:600;border:1px solid transparent}
+.btn .i{height:19px;width:19px;stroke-width:1.8}
+.primary{color:white;background:var(--blue);box-shadow:0 3px 7px #315fea25}
+.primary:not(:disabled):hover{background:var(--blue-d);box-shadow:0 4px 10px #315fea2e}
+.secondary{border-color:#c7d7ff;color:var(--blue-d);background:#f4f7ff}
+.secondary:not(:disabled):hover{background:#e7efff;border-color:#a3bafa}
+.neutral{background:var(--paper);color:#40526b;border-color:var(--line)}
+.neutral:not(:disabled):hover{border-color:#bdc9dc;background:var(--mist)}
+.btn:disabled{background:#f4f6fa;color:#8b99ae;border-color:#e6ebf3;box-shadow:none}
+#copy{min-width:112px}
+#cancel{color:#9c3a31;background:#fff7f7;border:1px solid #ebc6c6}
+.right-actions{display:flex;gap:10px}
+#ai{font-size:14px;padding-inline:15px}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;padding:0 12px 20px}
+.plane{width:240px;height:auto;max-width:68%;max-height:50%;margin-bottom:13px}
+.empty strong{color:#455774;font-size:16px;font-weight:550}
+.empty p{color:#73829a;font-size:14px}
+#status{font-size:13px;color:var(--muted);line-height:1.5;text-align:right}
+#status.stale{color:#9a6110}
+.note{font-size:13px;color:var(--muted);padding:19px 2px 20px;gap:16px}
+.note .row{gap:6px}
+.note .i{width:16px;height:16px}
+kbd{font:500 12px/20px "Segoe UI",sans-serif;color:#5c6b84;background:#fafbfe;border:1px solid #d4ddea;border-bottom-width:2px;border-radius:5px;padding:0 6px}
+#key{margin-left:6px}
+dialog{width:min(460px,calc(100vw - 32px));padding:0;max-height:85vh;max-height:85dvh}
+dialog::backdrop{background:#11275042}
+.dialog-head{padding:20px 22px 5px;gap:10px}
+.dialog-head .icon{margin-right:-6px}
+.dialog-body{padding:9px 22px;color:#485b75;line-height:1.75}
+.dialog-actions{justify-content:flex-end;padding:15px 22px 22px;gap:10px}
+.dialog-actions .btn{font-size:14px;min-height:39px;padding-inline:14px}
+#historyDialog{width:min(540px,calc(100vw - 32px))}
+#historyList{margin:7px 10px 12px;max-height:56vh;max-height:56dvh;overflow-y:auto;scrollbar-width:thin}
+#historyList:empty{margin:0}
+.record{display:block;width:100%;text-align:left;padding:14px;border-radius:9px;white-space:normal}
+.record .preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+.record small{font-size:12px}
+#historyHint{padding:0 22px 12px;margin:0}
+.toast{position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:min(92vw,620px);width:max-content;background:#1f3050;color:white;padding:13px 18px;display:flex;align-items:center;gap:20px;border-radius:12px;box-shadow:0 5px 22px #24395e29;line-height:1.6;z-index:9;font-size:14px;overflow-wrap:anywhere}
+.toast button{color:#b7d6ff;font-weight:600}
+.toast button:hover{text-decoration:underline}
+.toast.error{background:#843e33}
+.spin{width:16px;height:16px;border-radius:100%;border:2px solid #b0c9ff;border-top-color:var(--blue);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-height:760px) and (min-width:801px){
+ .bar{height:62px}.toolbar{height:74px}.workspace{height:max(420px,calc(100dvh - 195px))}
+ .head{min-height:62px}.base{height:73px}.note{padding:15px 2px 12px}
+ .page textarea{padding-top:17px}.extra{padding-bottom:10px}
+ .plane{max-height:45%;margin-bottom:7px}.empty{padding-bottom:4px}
+}
+@media(max-width:1100px){
+ :root{--gutter:3vw;--pad:19px}
+ .btn{font-size:14px;padding-inline:15px}
+ .head{gap:6px}
+ h2{font-size:17px}.tabs label{min-width:63px}
+}
+@media(min-width:801px) and (max-width:950px){
+ #ai{padding-inline:10px;font-size:13px}.right-actions{gap:6px}
+ #generate,#cancel{padding-inline:12px}
+ .base{gap:6px}.count{font-size:12px}
+}
+@media(max-width:800px){
+ :root{--gutter:4vw;--pad:20px}
+ .workspace{height:auto;grid-template-columns:minmax(0,1fr);gap:16px}
+ .bar{height:66px}.toolbar{height:72px}.sheet{border-radius:14px}
+ .head{min-height:60px}.base{height:70px}
+ .page textarea{padding-top:16px;padding-bottom:16px}
+ .page{min-height:175px}.extra{padding-bottom:10px}
+ #inputPanel{min-height:355px}.page textarea{height:clamp(175px,29dvh,290px)}
+ #outputPanel .page{min-height:265px}
+ #result{height:clamp(288px,48dvh,460px)}
+ .plane{width:174px;margin-bottom:6px}
+ .note{padding:16px 2px 22px}#quickKey{display:none}
+ .toolbar .tool{gap:10px}
+ .note .row{align-items:flex-start}.note .i{margin-top:2px}
+ .wordmark{font-size:15px}.brand{font-size:21px}.mark{width:34px;height:34px}
+ .tabs label{min-width:58px;padding:0 10px}
+}
+@media(max-width:630px){
+ :root{--pad:16px}
+ .wordmark,.tool>span,.actions .divider,#detected,.actions .chev{display:none}
+ .brand{gap:8px;font-size:20px}.mark{width:31px;height:31px}
+ .actions,.head .row{gap:1px}.bar{height:60px}
+ .flat{font-size:13px;gap:5px;padding-inline:6px}
+ .flat .i{width:16px;height:16px}
+ .toolbar{height:68px;gap:6px;font-size:13px}
+ .select{min-width:119px;height:37px;padding:0 10px;gap:6px}
+ .tabs{height:38px;padding:3px}.tabs label{min-width:48px;padding:0 10px}
+ .menu{position:fixed;right:4vw;top:55px;max-width:92vw}
+ .head{min-height:54px}
+ h2{font-size:16px;gap:8px}h2 .i{width:19px;height:19px}
+ .page textarea{line-height:1.76}
+ .base{height:64px;gap:5px}
+ .btn{min-height:40px;padding:0 12px;font-size:14px;gap:6px}
+ .btn .i{width:16px;height:16px}#ai{font-size:13px;padding:0 10px}
+ .count{font-size:12px}.right-actions{gap:6px}
+ #status{font-size:12px}.note{font-size:12px}
+ .empty{padding-bottom:7px}.empty p{font-size:13px}
+}
+@media(max-width:385px){
+ .tabs label{min-width:45px;padding:0 7px}
+ .select{min-width:110px;gap:4px}
+ #ai .i,.actions .i,.badge,.select>.i:first-child{display:none}
+ #ai{padding:0 6px}.right-actions .btn{font-size:13px;padding:0 9px}
+ #inputPanel .base:has(#ai:not([hidden])) .count{display:none}
+ #inputPanel .base{justify-content:flex-end}#inCount{margin-right:auto}
+}
+@media(prefers-reduced-motion:reduce){
+ *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+@media(forced-colors:active){
+ .tabs label:has(input:checked){outline:2px solid Highlight}
+}
+</style>
+</head>
+<body>
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <defs>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6.3A10.5 10.5 0 0 0 2 5v14a11 11 0 0 1 10 1.2A11 11 0 0 1 22 19V5a10.5 10.5 0 0 0-10 1.3v13.9"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><path d="M3 3v6h6M3.5 8A9.2 9.2 0 1 1 3 15M12 7v5l3.5 2"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.7"/><rect x="14" y="3" width="7" height="7" rx="1.7"/><rect x="3" y="14" width="7" height="7" rx="1.7"/><rect x="14" y="14" width="7" height="7" rx="1.7"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="M13 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-7"/><path d="m18 3-9.1 9.1L8 16l3.9-.9L21 6a2.12 2.12 0 1 0-3-3Zm-2 2 3 3"/></symbol>
+  <symbol id="paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="1.7"/><path d="M8 4.5H6A2 2 0 0 0 4 6.5v13A2.5 2.5 0 0 0 6.5 22h11a2.5 2.5 0 0 0 2.5-2.5v-13a2 2 0 0 0-2-2h-2m-8 8h8m-8 4h5"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V4a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 4v2M5 6l1 13a2.3 2.3 0 0 0 2.3 2.2h7.4A2.3 2.3 0 0 0 18 19l1-13m-9 4v7m4-7v7"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+  <symbol id="wand" viewBox="0 0 24 24"><path d="M3 17.8 13 7.9a1.2 1.2 0 0 1 1.7 0l1.4 1.4a1.2 1.2 0 0 1 0 1.7L6.2 21a1.2 1.2 0 0 1-1.7 0L3 19.5a1.2 1.2 0 0 1 0-1.7ZM10.7 10.2l3.1 3.1M6 2v6M3 5h6m10-4v5m-2.5-2.5h5m-2.5 11V20m-2.5-2.75h5"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M9.7 3.6c1 6.5 2.6 8.1 8.8 9.3-6.2 1-7.8 2.8-8.8 9.1-1-6.3-2.7-8.1-8.5-9.1 5.8-1.2 7.5-2.8 8.5-9.3ZM18.5 1.5c.4 3 1.4 4 4 4.5-2.6.4-3.6 1.5-4 4.2-.5-2.7-1.4-3.8-4.2-4.2 2.8-.5 3.7-1.5 4.2-4.5Z"/></symbol>
+  <symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12.5" height="13" rx="2.2"/><path d="M15.5 5.7v-.9a2.2 2.2 0 0 0-2.2-2.2H5.2A2.2 2.2 0 0 0 3 4.8v8.4a2.2 2.2 0 0 0 2.2 2.2h.7"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2.2Q8 4.8 4 5v6.4c0 5 3.1 8 8 10.4 4.9-2.4 8-5.4 8-10.4V5q-4-.2-8-2.8Z"/><path d="m8.7 11.8 2.3 2.3 4.7-5"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  <symbol id="codeIcon" viewBox="0 0 24 24"><path d="m6.5 7-5 5 5 5m11-10 5 5-5 5M14.5 3l-5 18"/></symbol>
+ </defs>
+</svg>
+<header class="top">
+ <div class="wrap bar">
+  <h1 class="brand">
+   <svg viewBox="0 0 42 42" class="mark" aria-hidden="true">
+    <path fill="#1f45be" d="M3 11 15 19.8V40L3 30.7Z"/>
+    <path fill="#5079ff" d="m3 11 23-9.3 12 8.6-23 9.5Z"/>
+    <path fill="#89b7ff" d="m3 11 23-9.3 12 8.6Z"/>
+    <path fill="#315fea" d="M15 19.8 38 30.6 15 40Z"/>
+    <path fill="#6b91ff" d="M3 30.7 15 19.8l23 10.8Z"/>
+   </svg>
+   叠句<span class="wordmark">PromptFold</span>
+  </h1>
+  <nav class="row actions" aria-label="素材与历史">
+   <div class="examples" id="exampleBox">
+    <button class="flat" id="examplesBtn" aria-expanded="false" aria-controls="exampleList"><svg class="i" aria-hidden="true"><use href="#book"/></svg>示例<svg class="i chev" aria-hidden="true"><use href="#down"/></svg></button>
+    <div class="menu" id="exampleList" hidden></div>
+   </div>
+   <span class="divider" aria-hidden="true"></span>
+   <button class="flat" id="historyBtn" aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#clock"/></svg>本次历史<span class="badge" id="historyCount" hidden></span></button>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+ <section class="toolbar" aria-label="生成选项">
+  <div class="row tool">
+   <span>使用场景</span>
+   <label class="select">
+    <svg class="i" aria-hidden="true"><use href="#grid"/></svg>
+    <span id="sceneLabel" aria-hidden="true">自动识别</span>
+    <svg class="i chev" aria-hidden="true"><use href="#down"/></svg>
+    <select id="scene" aria-label="使用场景">
+     <option value="auto">自动识别</option><option value="general">通用任务</option><option value="code">编程开发</option><option value="writing">文案写作</option><option value="study">学习辅导</option><option value="image">图像创作</option><option value="analysis">分析决策</option>
+    </select>
+   </label>
+   <span id="detected" hidden></span>
+  </div>
+  <div class="row tool">
+   <span>详细程度</span>
+   <div class="tabs" role="radiogroup" aria-label="详细程度">
+    <label><input type="radio" name="depth" value="short">精简</label>
+    <label><input type="radio" name="depth" value="standard" checked>标准</label>
+    <label><input type="radio" name="depth" value="detailed">详细</label>
+   </div>
+  </div>
+ </section>
+ <div class="workspace">
+  <section class="sheet" id="inputPanel" aria-labelledby="inputLabel">
+   <div class="head">
+    <h2 id="inputLabel"><svg class="i" aria-hidden="true"><use href="#pen"/></svg>输入想法</h2>
+    <div class="row">
+     <button class="flat" id="pasteBtn" title="从剪贴板插入文字"><svg class="i" aria-hidden="true"><use href="#paste"/></svg>粘贴</button>
+     <span class="divider" aria-hidden="true"></span>
+     <button class="flat" id="clearBtn" disabled><svg class="i" aria-hidden="true"><use href="#trash"/></svg>清空</button>
+    </div>
+   </div>
+   <div class="page">
+    <textarea id="source" aria-labelledby="inputLabel" placeholder="用自己的话描述你想做的事…&#10;&#10;比如，帮我用 Python 写个批量重命名图片的小工具，别覆盖原文件，先给我看看改名效果。" spellcheck="false" autocomplete="off"></textarea>
+   </div>
+   <div class="extra">
+    <button id="toggleExtra" class="flat" aria-controls="context" aria-expanded="false"><svg class="i" aria-hidden="true"><use href="#plus"/></svg><span>补充要求</span></button>
+    <textarea id="context" rows="3" hidden placeholder="可补充目标读者、语气、交付格式、字数限制等。" aria-label="补充要求" autocomplete="off" spellcheck="false"></textarea>
+   </div>
+   <div class="base">
+    <span class="count" id="inCount">0 字</span>
+    <div class="right-actions">
+     <button id="ai" class="btn neutral" hidden title="使用当前登录的 Codex 在线精修原文"><svg class="i" aria-hidden="true"><use href="#spark"/></svg>用 Codex 精修</button>
+     <button id="generate" class="btn primary" title="使用本地规则生成" aria-keyshortcuts="Control+Enter Meta+Enter"><svg class="i" aria-hidden="true"><use href="#wand"/></svg>生成 Prompt</button>
+     <button id="cancel" class="btn" hidden><span class="spin" aria-hidden="true"></span>停止精修</button>
+    </div>
+   </div>
+  </section>
+  <section class="sheet" id="outputPanel" aria-labelledby="outputLabel">
+   <div class="head">
+    <h2 id="outputLabel"><svg class="i" aria-hidden="true"><use href="#spark"/></svg>优化后的 Prompt</h2>
+    <span id="status" role="status"></span>
+   </div>
+   <div class="page">
+    <div class="empty" id="empty">
+     <svg class="plane" viewBox="0 0 272 167" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+       <linearGradient id="fin" x2=".9" y2=".3"><stop stop-color="#8cb8ff"/><stop offset="1" stop-color="#588afd"/></linearGradient>
+       <linearGradient id="wing" x1=".7" y1="1" x2=".4" y2="0"><stop stop-color="#3865eb"/><stop offset="1" stop-color="#729fff"/></linearGradient>
+       <linearGradient id="crease" x1=".1" y1="1" x2=".8" y2="0"><stop stop-color="#284bc1"/><stop offset="1" stop-color="#385ce5"/></linearGradient>
+       <radialGradient id="shade"><stop stop-color="#cedcff" stop-opacity=".7"/><stop offset="1" stop-color="#e8efff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <ellipse fill="url(#shade)" cx="152" cy="148" rx="94" ry="13"/>
+      <path d="M6 118c24 22 78 15 75-11-3-24-39-7-24 14 15 22 45 11 61-9" fill="none" stroke="#92b1f6" stroke-width="2.1" stroke-dasharray="4 6" stroke-linecap="round"/>
+      <path d="m61 55 169-40-111 65Z" fill="url(#fin)"/>
+      <path d="M119 80 230 15l-95 74-16 39Z" fill="url(#crease)"/>
+      <path d="m119 128 16-39 23 11Z" fill="#2749ac"/>
+      <path d="M135 89 230 15l-44 109Z" fill="url(#wing)"/>
+      <path d="m119 80 111-65M135 89l95-74" fill="none" stroke="#b3cfff" stroke-width="1.1" opacity=".65"/>
+      <g fill="#a8c5ff"><path d="M70 11c1 7 2 8 8 9-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-9Z"/><path d="M231 84c1 9 3 11 11 12-8 1-10 3-11 12-1-9-3-11-11-12 8-1 10-3 11-12Z"/><circle cx="32" cy="66" r="2.6"/><circle cx="254" cy="56" r="3"/></g>
+     </svg>
+     <strong id="emptyTitle">生成的 Prompt 会显示在这里</strong>
+     <p id="emptyText">你可以继续编辑，或一键复制使用</p>
+    </div>
+    <textarea id="result" hidden aria-labelledby="outputLabel" placeholder="可直接编辑 Prompt…" spellcheck="false" autocomplete="off"></textarea>
+   </div>
+   <div class="base">
+    <span class="count" id="outCount">0 字</span>
+    <button id="copy" class="btn secondary" disabled><svg class="i" aria-hidden="true"><use href="#copyIcon"/></svg><span>复制 Prompt</span></button>
+   </div>
+  </section>
+ </div>
+ <footer class="note">
+  <span class="row"><svg class="i" aria-hidden="true"><use href="#shield"/></svg><span id="privacy">本地生成，内容仅保留在当前页面</span></span>
+  <span class="row" id="quickKey">快速生成<kbd id="key">Ctrl</kbd>+<kbd>Enter</kbd></span>
+ </footer>
+</main>
+<dialog id="historyDialog" aria-labelledby="historyTitle">
+ <div class="dialog-head"><h2 id="historyTitle">本次历史</h2><button class="icon" aria-label="关闭历史" data-close><svg class="i" aria-hidden="true"><use href="#close"/></svg></button></div>
+ <p id="historyHint" class="support"></p><div id="historyList"></div>
+</dialog>
+<dialog id="aiDialog" aria-labelledby="aiTitle" aria-describedby="aiText">
+ <div class="dialog-head"><h2 id="aiTitle"><svg class="i" aria-hidden="true"><use href="#spark"/></svg>用 Codex 在线精修？</h2></div>
+ <div class="dialog-body" id="aiText">仅将当前输入的原话和要求（含场景、详细程度）发送给 Codex，使用当前登录账号的额度。<p class="support">本页仅首次询问。之后依然需要主动点击「用 Codex 精修」才会发送。普通「生成 Prompt」始终在本地完成。</p></div>
+ <div class="dialog-actions"><button class="btn neutral" autofocus data-close>取消</button><button class="btn primary" id="acceptAI">确认并精修</button></div>
+</dialog>
+<div id="toast" class="toast" hidden><span id="toastText" role="status"></span><button id="undo" hidden>撤销</button></div>
+<script src="engine.js"></script>
+<script src="bridge.js"></script>
+<script>
+(() => {
+ 'use strict';
+ const id = name => document.getElementById(name);
+ const source = id('source'), context = id('context'), result = id('result');
+ const scene = id('scene'), tabs = [...document.querySelectorAll('[name="depth"]')];
+ const sceneNames = Object.fromEntries([...scene.options].map(o => [o.value, o.textContent]));
+ const depthNames = {short:'精简',standard:'标准',detailed:'详细'};
+ const log = [];
+ const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+ const mod = isMac ? '⌘' : 'Ctrl';
+ const examples = [
+  ['codeIcon', '编程开发', '我想用 Python 做个批量重命名图片的小工具，别覆盖原文件，先给我看看改名效果'],
+  ['book', '学习辅导', '明天要考数据库了，帮我搞懂 B+ 树和哈希索引的区别，举个例子'],
+  ['pen', '文案写作', '帮我给第一次参加读书会的同学写一封欢迎邮件，语气轻松点，控制在 200 字以内']
+ ];
+ let task = null, approved = false, origin = null, edited = false;
+ let toastTimer, detectTimer, copiedTimer, version = 0, lastDetected = '';
+ const online = () => !!globalThis.PromptBridge?.available;
+ const data = () => ({text:source.value,context:context.value,scene:scene.value,depth:tabs.find(t=>t.checked)?.value||'standard'});
+ const matches = (a,b) => a && b && ['text','scene','depth','context'].every(k => a[k]===b[k]);
+ const capture = () => ({...data(),result:result.value,origin,edited,expanded:!context.hidden});
+ const active = snap => Boolean(snap.text.trim() || snap.context.trim() || snap.result.trim());
+ const wordCount = s => {
+   let length = s.length;
+   for(let i=0;i<s.length;i++) if(s.charCodeAt(i)>=0xd800 && s.charCodeAt(i)<=0xdbff && s.charCodeAt(i+1)>=0xdc00 && s.charCodeAt(i+1)<=0xdfff) { length--; i++; }
+   return length.toLocaleString('zh-CN') + ' 字';
+ };
+ id('key').textContent = mod;
+ function dismiss(){
+   clearTimeout(toastTimer);
+   id('toast').hidden = true;
+   id('undo').onclick = null;
+ }
+ function notify(text, {error=false,undo=null}={}){
+   dismiss();
+   id('toastText').textContent = text;
+   id('toast').classList.toggle('error',error);
+   id('toast').hidden = false;
+   id('undo').hidden = !undo;
+   if(undo) id('undo').onclick = () => { dismiss(); undo(); };
+   toastTimer = setTimeout(dismiss, error?8000:undo?5300:2600);
+ }
+ function archive(snap){
+   if(!active(snap)) return;
+   const idx=log.findIndex(x => matches(x,snap) && x.result===snap.result && x.origin?.mode===snap.origin?.mode && x.edited===snap.edited);
+   if(idx===0) return;
+   if(idx>0) log.splice(idx,1);
+   log.unshift({...snap,when:new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})});
+   if(log.length>50) log.pop();
+   id('historyCount').textContent = log.length;
+   id('historyCount').hidden = false;
+ }
+ function showHistory(){
+   const list=id('historyList');
+   list.replaceChildren();
+   id('historyHint').textContent = log.length ? '点击恢复。仅在当前页面保留最近 50 份记录。' : '暂无记录。生成后可在这里找回原文和 Prompt。';
+   for(const entry of log){
+     const btn=document.createElement('button');
+     const preview=document.createElement('span'), details=document.createElement('small');
+     btn.className='record';
+     preview.className='preview';
+     preview.textContent=(entry.text.trim() || entry.context.trim() || entry.result.trim()).slice(0,170);
+     const action=!entry.result ? '草稿' : entry.edited ? '手动编辑' : entry.origin?.mode==='ai' ? 'Codex 精修' : '本地生成';
+     details.textContent = [entry.when, sceneNames[entry.scene], depthNames[entry.depth],action].join('　');
+     btn.append(preview,details);
+     btn.onclick=()=>{ id('historyDialog').close(); switchTo(entry,'已恢复记录'); };
+     list.append(btn);
+   }
+   id('historyDialog').showModal();
+   list.scrollTop=0;
+ }
+ function toggleExtra(open){
+   const toggle=id('toggleExtra'),hasText=!!context.value.trim();
+   context.hidden=!open;
+   toggle.setAttribute('aria-expanded',String(open));
+   toggle.querySelector('use').setAttribute('href',open?'#minus':'#plus');
+   toggle.querySelector('span').textContent=open?'收起补充要求':hasText?'补充要求（已填写）':'补充要求';
+ }
+ function load(snap){
+   version++;
+   source.value=snap.text;
+   context.value=snap.context;
+   scene.value=snap.scene;
+   for(const tab of tabs) tab.checked=tab.value===snap.depth;
+   result.value=snap.result;
+   origin=snap.origin;
+   edited=snap.edited;
+   result.hidden=!result.value && !origin;
+   for(const field of [source,result,context]){field.scrollTop=0;field.setSelectionRange(field.value.length,field.value.length);}
+   toggleExtra(snap.expanded);
+   render();
+   source.focus({preventScroll:true});
+ }
+ function switchTo(snap,label){
+   const prev=capture();
+   archive(prev);
+   load(snap);
+   notify(label,{undo:active(prev)?()=>{archive(capture());load(prev);}:null});
+ }
+ function reset(text=''){
+   switchTo({text,context:'',scene:text?'auto':scene.value,depth:data().depth,result:'',origin:null,edited:false,expanded:false},text?'已填入示例':'已清空');
+ }
+ function menu(open){
+   id('exampleList').hidden=!open;
+   id('examplesBtn').setAttribute('aria-expanded',String(open));
+ }
+ for(const [icon,name,text] of examples){
+   const item=document.createElement('button');
+   item.className='example';
+   item.innerHTML='<svg class="i" aria-hidden="true"><use href="#'+icon+'"/></svg><span><b></b><small></small></span>';
+   item.querySelector('b').textContent=name;
+   item.querySelector('small').textContent=text;
+   item.onclick=()=>{menu(false);reset(text);};
+   id('exampleList').append(item);
+ }
+ id('examplesBtn').onclick=()=>menu(id('exampleList').hidden);
+ document.addEventListener('click',e=>{if(!id('exampleBox').contains(e.target))menu(false);});
+ document.addEventListener('focusin',e=>{if(!id('exampleBox').contains(e.target))menu(false);});
+ id('historyBtn').onclick=showHistory;
+ document.querySelectorAll('[data-close]').forEach(el=>el.onclick=()=>el.closest('dialog').close());
+ id('clearBtn').onclick=()=>reset();
+ id('toggleExtra').onclick=()=>{toggleExtra(context.hidden);if(!context.hidden)context.focus();};
+ function statusText(){
+   const stale=origin && !matches(origin,data());
+   id('status').classList.toggle('stale',!!stale);
+   id('status').textContent = task ? '精修中…' : !origin ? '' : stale ? '输入已变更' : edited ? '已编辑' : origin.mode==='ai' ? 'Codex 精修' : '本地生成';
+   id('status').title=stale?'右侧仍是上次的结果，可重新生成。':'';
+ }
+ function detectScene(){
+   const text=scene.value==='auto'?source.value:'';
+   if(text===lastDetected)return;
+   lastDetected=text;
+   clearTimeout(detectTimer);
+   id('detected').hidden=true;
+   if(!text.trim()) return;
+   detectTimer=setTimeout(()=>{
+     try{
+       const name=sceneNames[globalThis.PromptEngine.detect(text)];
+       id('detected').textContent=name?'已识别为'+name:'';
+       id('detected').hidden=!name;
+     }catch(_){ /* 场景预览不妨碍编辑 */ }
+   },160);
+ }
+ function updateBridge(){
+   id('ai').hidden=!!task || !online();
+   id('privacy').textContent=online()?'默认在本地生成，仅主动使用 Codex 精修时联网':'本地生成，内容仅保留在当前页面';
+ }
+ function updateCopy(copied=false){
+   clearTimeout(copiedTimer);
+   id('copy').disabled=!result.value.trim();
+   id('copy').querySelector('span').textContent=copied?'已复制':'复制 Prompt';
+   id('copy').querySelector('use').setAttribute('href',copied?'#check':'#copyIcon');
+   if(copied) copiedTimer=setTimeout(()=>updateCopy(),1900);
+ }
+ function render(){
+   id('inCount').textContent=wordCount(source.value);
+   id('outCount').textContent=wordCount(result.value);
+   id('sceneLabel').textContent=sceneNames[scene.value];
+   id('clearBtn').disabled=!!task || !(source.value || context.value || result.value || origin);
+   id('empty').hidden=!result.hidden;
+   id('emptyTitle').textContent=task?'正在用 Codex 精修…':'生成的 Prompt 会显示在这里';
+   id('emptyText').textContent=task?'请稍候，你可以随时停止':'你可以继续编辑，或一键复制使用';
+   id('outputPanel').setAttribute('aria-busy',String(!!task));
+   for(const field of [source,result,context])field.readOnly=!!task;
+   for(const control of [scene,...tabs,id('examplesBtn'),id('pasteBtn'),id('historyBtn')]) control.disabled=!!task;
+   id('generate').hidden=!!task;
+   id('cancel').hidden=!task;
+   id('quickKey').hidden=!!task;
+   updateBridge();updateCopy();statusText();detectScene();
+ }
+ function onEdit(e){
+   version++;
+   dismiss();
+   if(e.target===result)edited=true;
+   render();
+ }
+ for(const field of [source,context,result])field.addEventListener('input',onEdit);
+ for(const field of [scene,...tabs])field.addEventListener('change',onEdit);
+ async function paste(){
+   const saved=version;
+   try{
+     const text=await navigator.clipboard.readText();
+     if(saved!==version || task)return;
+     if(!text){notify('剪贴板里没有文字');return;}
+     source.focus();
+     const before=source.value;
+     if(source.selectionStart!==source.selectionEnd)archive(capture());
+     let ok=false;
+     // Chromium's editable command can be slow for thousands of lines.
+     if(text.length<=4096)try{ok=document.execCommand('insertText',false,text);}catch(_){}
+     if(!ok && before===source.value)source.setRangeText(text,source.selectionStart,source.selectionEnd,'end');
+     if(saved===version)onEdit({target:source});
+   }catch(_){
+     if(saved!==version || task)return;
+     source.focus();
+     notify('无法读取剪贴板。请按 '+mod+' + V 或使用系统的粘贴菜单。',{error:true});
+   }
+ }
+ async function copy(){
+   const text=result.value;
+   if(!text.trim())return;
+   let ok=false;
+   try{await navigator.clipboard.writeText(text);ok=true;}catch(_){}
+   if(result.value!==text)return;
+   if(!ok){
+     const start=result.selectionStart,end=result.selectionEnd;
+     result.focus();result.select();
+     try{ok=document.execCommand('copy');}catch(_){}
+     if(ok)result.setSelectionRange(start,end);
+   }
+   if(ok){updateCopy(true);notify('Prompt 已复制');}
+   else notify('已选中全文，请按 '+mod+' + C 或使用系统的复制菜单。',{error:true});
+ }
+ id('pasteBtn').onclick=paste;
+ id('copy').onclick=copy;
+ function ready(){
+   if(task)return false;
+   menu(false);
+   if(!source.value.trim()){source.focus();notify('请先写下你的想法。');return false;}
+   dismiss();
+   return true;
+ }
+ function commit(input,text,mode){
+   if(typeof text!=='string'||!text.trim())throw new Error('没有生成有效内容，请稍后再试。');
+   if(edited && result.value.trim())archive(capture());
+   version++;
+   origin={...input,mode};
+   edited=false;
+   result.value=text;
+   result.hidden=false;
+   result.scrollTop=0;
+   archive(capture());
+   render();
+   if(matchMedia('(max-width:800px)').matches){
+     if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+     id('outputPanel').scrollIntoView({block:'nearest'});
+   }
+ }
+ function generate(){
+   if(!ready())return;
+   const input=data();
+   try{
+     if(!globalThis.PromptEngine)throw new Error('本地生成模块未加载。请重新打开完整的程序文件。');
+     commit(input,globalThis.PromptEngine.generate(input),'local');
+   }catch(e){notify(e.message || '生成失败，请检查输入后再试。',{error:true});}
+ }
+ async function enhance(){
+   if(!ready())return;
+   if(!online()){notify('暂时无法使用 Codex，仍可在本地生成。',{error:true});return;}
+   if(!approved){id('aiDialog').showModal();return;}
+   const input=data();
+   const controller=new AbortController();
+   task=controller;
+   version++;
+   render();
+   id('cancel').focus({preventScroll:true});
+   let output,error;
+   try{
+     output=await globalThis.PromptBridge.enhance(input,controller.signal);
+   }catch(e){error=e;}
+   finally{
+     task=null;
+     render();
+     id('ai').focus({preventScroll:true});
+   }
+   if(controller.signal.aborted){notify('已停止精修');return;}
+   if(error){notify(error.message || '在线精修未完成，仍可在本地生成。',{error:true});return;}
+   try{commit(input,output,'ai');}catch(e){notify(e.message,{error:true});}
+ }
+ id('acceptAI').onclick=()=>{approved=true;id('aiDialog').close();enhance();};
+ id('ai').onclick=enhance;
+ id('generate').onclick=generate;
+ id('cancel').onclick=()=>task?.abort();
+ document.addEventListener('keydown',e=>{
+   if(e.isComposing || e.repeat || document.querySelector('dialog[open]'))return;
+   if(e.key==='Escape'){
+     if(!id('exampleList').hidden){menu(false);id('examplesBtn').focus();}
+     else if(task) task.abort();
+     else dismiss();
+   }else if((e.ctrlKey||e.metaKey) && e.key==='Enter'){
+     e.preventDefault();generate();
+   }
+ });
+ window.addEventListener('promptbridgechange',updateBridge);
+ render();
+})();
+</script>
+</body>
+</html>

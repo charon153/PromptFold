@@ -1,0 +1,27 @@
+# Local builds and integration tests
+/outputs/
+/work/app.html
+/work/host-test/
+/work/desktop-test/
+/work/*.png
+*.exe
+*.dll
+*.pdb
+*.log
+
+# Temporary environments, dependency caches and local settings
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

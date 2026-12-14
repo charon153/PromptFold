@@ -1,0 +1,4 @@
+# Preserve LF in the HTML, scripts and instructions embedded at build time.
+* text=auto eol=lf
+*.ico binary
+*.png binary
